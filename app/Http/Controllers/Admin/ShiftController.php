@@ -65,6 +65,19 @@ class ShiftController extends Controller
             ->where('is_active', true)
             ->orderBy('name')
             ->get(['id', 'name', 'work_start_time', 'work_end_time', 'work_days']);
+            
+        // Hitung statistik untuk dashboard ringkasan
+$stats = [
+    'total_active_employees' => User::where('tenant_id', $tenantId)
+        ->whereIn('role', ['waiters', 'kasir', 'admin'])
+        ->count(),
+    'today_shifts_count' => Shift::where('tenant_id', $tenantId)
+        ->whereDate('shift_date', Carbon::today())
+        ->count(),
+    'total_locations' => OfficeLocation::where('tenant_id', $tenantId)
+        ->where('is_active', true)
+        ->count(),
+];
 
         return Inertia::render('Admin/Shifts/Index', [
             'shifts' => $shifts,
@@ -72,6 +85,7 @@ class ShiftController extends Controller
             'locations' => $locations,
             'filters' => $request->only(['user_id', 'office_location_id', 'date_from', 'date_to']),
             'day_labels' => OfficeLocation::dayLabels(),
+            'stats' => $stats, // <--- baris ini ditambahkan
         ]);
     }
 

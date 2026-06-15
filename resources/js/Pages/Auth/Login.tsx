@@ -100,14 +100,14 @@ export default function Login({
                                 </span>
                             </label>
 
-                            {canResetPassword && (
+                            {/* {canResetPassword && (
                                 <Link
                                     href={route('password.request')}
                                     className="text-sm text-gray-200 underline hover:text-white transition duration-150"
                                 >
                                     Forgot Password?
                                 </Link>
-                            )}
+                            )} */}
                         </div>
 
                         {/* Tombol Login */}

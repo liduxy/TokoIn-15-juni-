@@ -50,6 +50,7 @@ Route::middleware(['auth', 'role:admin,owner'])->prefix('admin')->name('admin.')
     Route::resource('offices', OfficeLocationController::class)->except(['show'])
         ->parameters(['offices' => 'office']);
     Route::post('categories', [AdminCategoryController::class, 'store'])->name('categories.store');
+    Route::delete('categories/{category}', [AdminCategoryController::class, 'destroy'])->name('categories.destroy');
     Route::resource('products', ProductController::class)->except(['show']);
     Route::resource('shifts', ShiftController::class)->except(['show']);
     Route::post('/shifts/bulk-assign', [ShiftController::class, 'bulkAssign'])->name('shifts.bulk-assign');
@@ -73,4 +74,3 @@ Route::middleware(['auth'])->prefix('api/kasir')->group(function () {
 });
 
 require __DIR__.'/auth.php';
-

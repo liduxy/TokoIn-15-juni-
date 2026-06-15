@@ -39,4 +39,15 @@ class CategoryController extends Controller
             ],
         ]);
     }
+
+    public function destroy(Request $request, Category $category): JsonResponse
+    {
+        abort_unless($category->tenant_id === $request->user()->tenant_id, 404);
+
+        $category->delete();
+
+        return response()->json([
+            'message' => 'Kategori berhasil dihapus.',
+        ]);
+    }
 }

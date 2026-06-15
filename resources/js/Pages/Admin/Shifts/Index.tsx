@@ -17,6 +17,13 @@ type Shift = {
 type Employee = { id: number; name: string; employee_id: string | null; role: string };
 type Location = { id: number; name: string; work_start_time: string; work_end_time: string; work_days: string };
 
+// Tambahkan tipe stats
+type Stats = {
+    total_active_employees: number;
+    today_shifts_count: number;
+    total_locations: number;
+};
+
 type Props = {
     shifts: {
         data: Shift[];
@@ -28,9 +35,10 @@ type Props = {
     locations: Location[];
     filters: { user_id?: string; office_location_id?: string; date_from?: string; date_to?: string };
     day_labels: Record<number, string>;
+    stats: Stats; // props baru dari backend
 };
 
-export default function ShiftsIndex({ shifts, employees, locations, filters, day_labels }: Props) {
+export default function ShiftsIndex({ shifts, employees, locations, filters, day_labels, stats }: Props) {
     const [bulkMode, setBulkMode] = useState(false);
     const [selectedUsers, setSelectedUsers] = useState<number[]>([]);
     const [bulkForm, setBulkForm] = useState({
@@ -104,6 +112,22 @@ export default function ShiftsIndex({ shifts, employees, locations, filters, day
                     </div>
                 </div>
 
+                {/* Statistik Cards - TAMBAHAN BARU */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
+                        <div className="text-sm text-gray-500 font-medium">TOTAL KARYAWAN AKTIF</div>
+                        <div className="text-3xl font-bold text-indigo-700 mt-1">{stats.total_active_employees}</div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
+                        <div className="text-sm text-gray-500 font-medium">SHIFT BERJALAN HARI INI</div>
+                        <div className="text-3xl font-bold text-indigo-700 mt-1">{stats.today_shifts_count}</div>
+                    </div>
+                    <div className="bg-white rounded-lg shadow-sm p-4 border border-gray-100">
+                        <div className="text-sm text-gray-500 font-medium">CAKUPAN LOKASI</div>
+                        <div className="text-3xl font-bold text-indigo-700 mt-1">{stats.total_locations}</div>
+                    </div>
+                </div>
+
                 {/* Bulk Assign Form */}
                 {bulkMode && (
                     <form onSubmit={submitBulk} className="bg-white rounded-lg shadow-sm p-4 space-y-4">
@@ -128,7 +152,7 @@ export default function ShiftsIndex({ shifts, employees, locations, filters, day
                             </div>
                         </div>
 
-                        {/* Shift Details */}
+                        {/* Shift Details - tidak berubah */}
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
                             <div>
                                 <label className="block text-sm font-medium text-gray-700 mb-1">Lokasi</label>
@@ -212,7 +236,7 @@ export default function ShiftsIndex({ shifts, employees, locations, filters, day
                     </form>
                 )}
 
-                {/* Filters */}
+                {/* Filters - tidak berubah */}
                 <div className="bg-white rounded-lg shadow-sm p-4 space-y-4">
                     <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
                         <div>
@@ -262,7 +286,7 @@ export default function ShiftsIndex({ shifts, employees, locations, filters, day
                     </div>
                 </div>
 
-                {/* Shifts Table */}
+                {/* Shifts Table - tidak berubah */}
                 <div className="space-y-3 sm:hidden">
                     {shifts.data.length === 0 && (
                         <div className="bg-white rounded-lg shadow-sm p-4 text-center text-gray-500">Belum ada shift.</div>
@@ -345,7 +369,7 @@ export default function ShiftsIndex({ shifts, employees, locations, filters, day
                     </table>
                 </div>
 
-                {/* Pagination */}
+                {/* Pagination - tidak berubah */}
                 {shifts.last_page > 1 && (
                     <div className="flex justify-center gap-2">
                         {shifts.links.map((link, index) => (

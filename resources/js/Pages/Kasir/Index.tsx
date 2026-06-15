@@ -187,8 +187,8 @@ export default function KasirIndex() {
                 </head>
                 <body>
                     <div class="center">
-                        <h3>TOKO KITA</h3>
-                        <p>Jl. Contoh No. 123</p>
+                        <h3>TokoIn</h3>
+                       {/*  <p>Jl. Contoh No. 123</p> */}
                         <div class="line"></div>
                         <p>${receiptData.invoice_no}</p>
                         <p>${new Date(receiptData.created_at).toLocaleString('id-ID')}</p>

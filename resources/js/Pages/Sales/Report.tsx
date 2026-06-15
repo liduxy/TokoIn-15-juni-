@@ -1,6 +1,9 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout';
 import { Head, Link, router } from '@inertiajs/react';
 import { FormEvent, useState } from 'react';
+import * as XLSX from 'xlsx';
+import jsPDF from 'jspdf';
+import autoTable from 'jspdf-autotable';
 
 type Cashier = { id: number; name: string; role: string };
 type Summary = {
@@ -15,7 +18,7 @@ type Summary = {
 type TopProduct = { name: string; qty: number; omzet: number };
 type TransactionItem = {
     id: number;
-    invoice_no: string;
+    invoice_no: string; 
     date: string;
     time: string;
     cashier: { id: number; name: string; role: string } | null;
@@ -57,10 +60,88 @@ export default function SalesReport({ filters, cashiers, summary, top_products, 
         router.get(route('sales.report'));
     }
 
+    // 🔹 Export Excel
+    function exportToExcel() {
+        if (transactions.data.length === 0) {
+            alert('Tidak ada data transaksi untuk diekspor.');
+            return;
+        }
+
+        const data = transactions.data.map(t => ({
+            'Invoice': t.invoice_no,
+            'Tanggal': t.date,
+            'Waktu': t.time,
+            'Kasir': t.cashier?.name ?? '-',
+            'Role Kasir': t.cashier?.role ?? '-',
+            'Metode': t.payment_method.toUpperCase(),
+            'Subtotal': t.subtotal,
+            'Diskon': t.discount,
+            'Total': t.total,
+            'Dibayar': t.paid,
+            'Kembalian': t.change_amount,
+        }));
+
+        const ws = XLSX.utils.json_to_sheet(data);
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, 'Laporan Penjualan');
+        XLSX.writeFile(wb, `Laporan_Penjualan_${new Date().toISOString().slice(0, 10)}.xlsx`);
+    }
+
+    // 🔹 Export PDF
+    function exportToPDF() {
+        if (transactions.data.length === 0) {
+            alert('Tidak ada data transaksi untuk diekspor.');
+            return;
+        }
+
+        const doc = new jsPDF();
+        doc.setFont('helvetica');
+        doc.setFontSize(16);
+        doc.text('Laporan Rekap Penjualan', 14, 15);
+        doc.setFontSize(10);
+        doc.text(`Periode: ${f.date_from || 'Semua'} s/d ${f.date_to || 'Semua'}`, 14, 22);
+        doc.text(`Dicetak: ${new Date().toLocaleString('id-ID')}`, 14, 28);
+
+        const tableData = transactions.data.map(t => [
+            t.invoice_no,
+            `${t.date} ${t.time}`,
+            t.cashier?.name ?? '-',
+            t.payment_method.toUpperCase(),
+            rupiah(t.total)
+        ]);
+
+        autoTable(doc, {
+            head: [['Invoice', 'Waktu', 'Kasir', 'Metode', 'Total']],
+            body: tableData,
+            startY: 34,
+            theme: 'grid',
+            styles: { fontSize: 8, cellPadding: 2 },
+            headStyles: { fillColor: [79, 70, 229] }, // Indigo-600
+            foot: [['', '', '', 'TOTAL', rupiah(transactions.data.reduce((sum, t) => sum + t.total, 0))]],
+            footStyles: { fillColor: [240, 240, 240], textColor: [0, 0, 0], fontStyle: 'bold' }
+        });
+
+        doc.save(`Laporan_Penjualan_${new Date().toISOString().slice(0, 10)}.pdf`);
+    }
+
     return (
         <AuthenticatedLayout header={<h2 className="text-xl font-semibold text-gray-800">Rekap Penjualan</h2>}>
             <Head title="Rekap Penjualan" />
             <div className="py-6 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-4">
+                
+                {/* 🔘 Tombol Export */}
+                <div className="flex flex-wrap justify-between items-center gap-3">
+                    {/* <p className="text-sm text-gray-500">Tampilkan & unduh data penjualan</p> */}
+                    <div className="flex gap-2">
+                        <button type="button" onClick={exportToExcel} className="px-3 py-2 bg-green-600 hover:bg-green-700 text-white text-sm rounded transition shadow-sm">
+                            📥 Export Excel
+                        </button>
+                        <button type="button" onClick={exportToPDF} className="px-3 py-2 bg-red-600 hover:bg-red-700 text-white text-sm rounded transition shadow-sm">
+                            📄 Export PDF
+                        </button>
+                    </div>
+                </div>
+
                 <form onSubmit={submit} className="bg-white rounded shadow-sm p-4 grid grid-cols-1 md:grid-cols-5 gap-3 text-sm">
                     <select className="rounded border-gray-300" value={f.cashier_id} onChange={(e) => setF({ ...f, cashier_id: e.target.value })}>
                         <option value="">Semua kasir</option>
@@ -76,8 +157,8 @@ export default function SalesReport({ filters, cashiers, summary, top_products, 
                     <input type="date" className="rounded border-gray-300" value={f.date_from} onChange={(e) => setF({ ...f, date_from: e.target.value })} />
                     <input type="date" className="rounded border-gray-300" value={f.date_to} onChange={(e) => setF({ ...f, date_to: e.target.value })} />
                     <div className="flex gap-2">
-                        <button type="submit" className="px-3 py-2 bg-indigo-600 text-white rounded">Filter</button>
-                        <button type="button" onClick={resetFilter} className="px-3 py-2 bg-gray-200 rounded">Reset</button>
+                        <button type="submit" className="px-3 py-2 bg-indigo-600 text-white rounded hover:bg-indigo-700 transition">Filter</button>
+                        <button type="button" onClick={resetFilter} className="px-3 py-2 bg-gray-200 rounded hover:bg-gray-300 transition">Reset</button>
                     </div>
                 </form>
 
@@ -85,7 +166,7 @@ export default function SalesReport({ filters, cashiers, summary, top_products, 
                     <Stat label="Transaksi" value={summary.trx_count.toString()} />
                     <Stat label="Omzet" value={rupiah(summary.omzet)} />
                     <Stat label="Diskon" value={rupiah(summary.discount_total)} />
-                    <Stat label="Avg Ticket" value={rupiah(summary.avg_ticket)} />
+                    <Stat label="Avg Penjualan" value={rupiah(summary.avg_ticket)} />
                     <Stat label="Item Terjual" value={summary.items_sold.toString()} />
                     <Stat label="Cash" value={rupiah(summary.cash_total)} />
                     <Stat label="QRIS" value={rupiah(summary.qris_total)} />
@@ -108,7 +189,7 @@ export default function SalesReport({ filters, cashiers, summary, top_products, 
                                     <tr><td colSpan={5} className="px-3 py-6 text-center text-gray-500">Tidak ada data transaksi.</td></tr>
                                 )}
                                 {transactions.data.map((t) => (
-                                    <tr key={t.id} className="border-t">
+                                    <tr key={t.id} className="border-t hover:bg-gray-50 transition">
                                         <td className="px-3 py-2 font-medium">{t.invoice_no}</td>
                                         <td className="px-3 py-2">{t.date} <span className="text-gray-500">{t.time}</span></td>
                                         <td className="px-3 py-2">{t.cashier?.name ?? '-'} <span className="text-xs text-gray-500">({t.cashier?.role ?? '-'})</span></td>
@@ -140,7 +221,7 @@ export default function SalesReport({ filters, cashiers, summary, top_products, 
                         {transactions.links.map((l: any, i: number) => (
                             l.url ? (
                                 <Link key={i} href={l.url} preserveScroll preserveState
-                                    className={'px-3 py-1 rounded border text-sm ' + (l.active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white border-gray-300')}
+                                    className={'px-3 py-1 rounded border text-sm ' + (l.active ? 'bg-indigo-600 text-white border-indigo-600' : 'bg-white border-gray-300 hover:bg-gray-50')}
                                     dangerouslySetInnerHTML={{ __html: l.label }} />
                             ) : (
                                 <span key={i} className="px-3 py-1 rounded border text-sm bg-gray-100 text-gray-400 border-gray-200" dangerouslySetInnerHTML={{ __html: l.label }} />
@@ -161,4 +242,3 @@ function Stat({ label, value }: { label: string; value: string }) {
         </div>
     );
 }
-
